@@ -1,0 +1,1650 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моя школа — электронный журнал</title>
+<link rel="manifest" href='data:application/manifest+json,{"name":"Моя школа","short_name":"Журнал","start_url":".","display":"standalone","background_color":"#3b6fd4","theme_color":"#3b6fd4","icons":[{"src":"data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2712%27 fill=%27%233b6fd4%27/%3E%3Ctext x=%2732%27 y=%2744%27 font-size=%2732%27 text-anchor=%27middle%27 fill=%27white%27%3EШ%3C/text%3E%3C/svg%3E","sizes":"any","type":"image/svg+xml"}]}'>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(function(){});
+}
+</script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+<style>
+:root{--blue:#3b6fd4;--blue-dark:#2c55a8;--green:#2e9e6b;--orange:#e8912d;--red:#d64545;--purple:#8e5cc9;--bg:#eef2f7;--card:#fff;--text:#2d3a4a;--muted:#8494a7;--line:#e2e8f0;}
+*{box-sizing:border-box;}
+body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:16px;background:var(--bg);color:var(--text);}
+header{background:linear-gradient(120deg,#2c55a8,#3b6fd4,#6a8ee0);color:#fff;border-radius:16px;padding:20px 28px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;box-shadow:0 6px 20px rgba(44,85,168,.25);}
+header h1{margin:0;font-size:24px;font-weight:600;}
+header .subtitle{font-size:13px;opacity:.85;margin-top:4px;}
+#whoAmI{font-size:14px;text-align:right;}
+#whoAmI .name{font-weight:600;}
+#whoAmI button{background:rgba(255,255,255,.18);color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:8px;padding:5px 14px;cursor:pointer;margin-left:8px;font-size:13px;}
+nav{margin-top:14px;display:flex;flex-wrap:wrap;gap:6px;}
+nav button{padding:10px 16px;border:none;border-radius:10px 10px 0 0;background:#dde5f0;color:var(--text);cursor:pointer;font-size:14px;}
+nav button:hover{background:#cdd9ec;}
+nav button.active{background:var(--card);color:var(--blue-dark);font-weight:600;box-shadow:0 -2px 8px rgba(0,0,0,.06);}
+.toolbar{margin:0;padding:12px 16px;background:var(--card);border-radius:0 12px 12px 12px;box-shadow:0 2px 10px rgba(0,0,0,.06);display:flex;flex-wrap:wrap;gap:8px;align-items:center;}
+.toolbar button{padding:9px 16px;border:none;border-radius:9px;cursor:pointer;font-size:13.5px;}
+.toolbar button:hover{transform:translateY(-1px);box-shadow:0 3px 8px rgba(0,0,0,.15);}
+#btnExport{background:var(--green);color:#fff;}
+#btnImport{background:var(--purple);color:#fff;}
+#btnTemplate{background:var(--orange);color:#fff;}
+#btnKtpInfo{background:#8e5cc9;color:#fff;}
+#btnDocx{background:#4a7ec2;color:#fff;}
+#btnDiary{background:#c25b8a;color:#fff;}
+#btnAddTeacherWrap{background:#1a8f8f;color:#fff;}
+#btnChangePass{background:#8494a7;color:#fff;}
+.quarterBox{display:flex;align-items:center;gap:6px;background:#fff7ec;border:2px solid var(--orange);border-radius:10px;padding:4px 10px;font-weight:600;color:#8a5a12;}
+section{display:none;background:var(--card);padding:24px;border-radius:12px;box-shadow:0 2px 10px rgba(0,0,0,.06);margin-top:16px;}
+section.active{display:block;animation:fadeIn .2s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;}}
+section h2{margin:0 0 16px;font-size:19px;color:var(--blue-dark);border-bottom:2px solid var(--line);padding-bottom:10px;}
+section h3{color:var(--blue-dark);font-size:16px;}
+input,select,textarea{padding:8px 10px;margin:3px 4px 3px 0;border:1px solid #cfd8e3;border-radius:8px;font-size:14px;background:#fbfcfe;font-family:inherit;}
+input:focus,select:focus{outline:none;border-color:var(--blue);}
+button.save{background:var(--green);color:#fff;border:none;border-radius:8px;padding:9px 18px;cursor:pointer;font-size:14px;}
+button.orange{background:linear-gradient(120deg,var(--orange),#f0a94f);color:#fff;border:none;border-radius:8px;padding:9px 18px;cursor:pointer;font-size:14px;font-weight:600;}
+button.saveall{background:linear-gradient(120deg,var(--orange),#f0a94f);color:#fff;border:none;border-radius:10px;padding:11px 28px;cursor:pointer;font-weight:600;font-size:15px;box-shadow:0 3px 10px rgba(232,145,45,.35);}
+.formRow{background:#f5f8fc;border-radius:10px;padding:12px 14px;margin-bottom:6px;display:flex;flex-wrap:wrap;align-items:center;}
+.label{font-weight:600;color:#4a5a6d;}
+.chipsRow{background:#f5f8fc;border-radius:10px;padding:10px 14px;margin:6px 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.chip{padding:7px 16px;border:none;border-radius:8px;background:#fff;color:var(--text);cursor:pointer;font-size:14px;font-weight:600;border:1px solid #d5e0ee;}
+.chip:hover{background:#eef4fd;}
+.chip.on{background:var(--green);color:#fff;border-color:var(--green);}
+.table-wrapper{overflow-x:auto;border-radius:10px;margin-top:10px;}
+table{border-collapse:collapse;font-size:14px;}
+.table-wrapper table{width:100%;}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:center;}
+th{background:linear-gradient(#f2f6fb,#e8eef6);color:#3a4a5d;font-weight:600;}
+tbody tr:hover td{background:#eef4fd;}
+.del{color:var(--red);cursor:pointer;font-weight:bold;}
+.grid-table{min-width:980px;}
+.grid-table th.datecol{padding:6px 4px;font-size:13px;min-width:52px;}
+.grid-table th.datecol.editable{cursor:pointer;}
+.grid-table th.datecol.editable:hover{background:#dbe7fb;}
+.grid-table th.datecol .lessonType{font-size:10px;color:var(--purple);font-weight:700;}
+.grid-table td.namecol{text-align:left;white-space:nowrap;font-weight:500;}
+.grid-table td.topicRow{text-align:left;font-size:11px;color:var(--muted);background:#fbfcff;}
+.cellMark{min-width:44px;height:34px;font-weight:600;color:var(--blue-dark);}
+.cellMark.editable{cursor:pointer;}
+.cellMark.editable:hover{background:#e3edfd !important;box-shadow:inset 0 0 0 2px var(--blue);}
+.cellAbs{min-width:44px;height:34px;background:var(--red) !important;color:#fff;font-weight:700;font-size:13px;}
+.cellAbs.editable{cursor:pointer;}
+.cellQ{font-weight:700;color:var(--green);background:#eefaf3;min-width:42px;border:2px solid #bfe6d2;}
+.cellQ.editable{cursor:pointer;}
+.cellQ.manual{color:#1c7a4e;}
+.cellYear{font-weight:800;color:#fff;background:var(--blue-dark) !important;min-width:42px;border:2px solid #1f4084;}
+.cellYear.editable{cursor:pointer;}
+.cellAvg{font-weight:700;background:#f4f8f4 !important;}
+.cellCnt{font-size:12px;color:var(--muted);}
+.markNA{color:var(--muted);font-style:italic;font-weight:700;}
+.markType{font-size:9px;color:var(--muted);display:block;line-height:1;}
+.gridHint{font-size:13px;color:var(--muted);margin:8px 0 0;}
+.absentMark{background:var(--red);color:#fff;padding:2px 9px;border-radius:10px;font-size:11.5px;font-weight:600;margin-left:6px;white-space:nowrap;}
+.topicNote{color:var(--muted);font-style:italic;background:#f6f9fd;border-left:3px solid var(--blue);padding:8px 12px;border-radius:0 8px 8px 0;}
+#authOverlay{position:fixed;inset:0;background:linear-gradient(135deg,#24407e,#3b6fd4,#6a8ee0);display:flex;align-items:center;justify-content:center;z-index:100;overflow-y:auto;padding:16px;}
+.authCard{background:#fff;padding:36px 44px;border-radius:18px;text-align:center;min-width:320px;max-width:94vw;box-shadow:0 20px 60px rgba(0,0,0,.35);}
+.authCard h2{color:var(--blue-dark);margin-top:0;}
+.authCard .field{margin:10px 0;}
+.authCard input{padding:10px;width:220px;text-align:center;}
+#authMsg,#regMsg,#spMsg{color:var(--red);font-size:13px;min-height:18px;}
+.authLink{font-size:13px;margin-top:10px;}
+.authLink a{color:var(--blue-dark);font-weight:600;}
+.empty{color:var(--muted);font-style:italic;padding:16px;text-align:center;}
+.roleBadge{padding:2px 8px;border-radius:12px;font-size:12px;font-weight:600;}
+.roleT{background:#2e9e6b;color:#fff;}
+.roleS{background:#e8912d;color:#fff;}
+.roleP{background:#8e5cc9;color:#fff;}
+.codeCell{font-family:Consolas,monospace;font-weight:700;letter-spacing:1px;}
+.remarkBox{background:#fff7ec;border:1px solid var(--orange);border-radius:8px;padding:10px;margin-top:10px;}
+.remarkBox textarea{width:100%;height:60px;border:1px solid #cfd8e3;border-radius:6px;padding:6px;background:#fbfcfe;resize:vertical;}
+.remarkList{margin-top:8px;font-size:13px;}
+.remarkList div{margin:4px 0;padding:6px 10px;background:#fff;border:1px solid #e2e8f0;border-radius:6px;text-align:left;}
+.remarkList .rdate{color:var(--blue-dark);font-weight:600;margin-right:8px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>🏫 Моя школа</h1>
+    <div class="subtitle">Электронный журнал: оценки • пропуски • ДЗ • КТП • отчёты</div>
+  </div>
+  <div id="whoAmI"></div>
+</header>
+
+<div id="authOverlay">
+  <div class="authCard">
+    <h2>Вход в журнал «Моя школа»</h2>
+    <div id="loginBlock" style="display:none">
+      <div class="field">Имя учителя: <input id="authName" placeholder="Иванова А. П."></div>
+      <div class="field">Пароль: <input id="authPass" type="password" onkeydown="if(event.key==='Enter')doLogin()"></div>
+      <label style="font-size:13px"><input type="checkbox" id="rememberMe"> Запомнить меня на этом устройстве</label>
+      <div><button class="save" onclick="doLogin()">Войти</button></div>
+      <div id="authMsg"></div>
+      <p class="authLink"><a href="#" onclick="showRegister();return false">Создать нового учителя</a></p>
+      <p class="authLink"><a href="#" onclick="showSPLogin();return false">Дневник ученика — вход по коду</a></p>
+    </div>
+    <div id="registerBlock" style="display:none">
+      <p><b>Первый запуск на этом устройстве.</b><br>Придумайте имя и пароль учителя.</p>
+      <div class="field">Ваше имя: <input id="regName" placeholder="Иванова А. П."></div>
+      <div class="field">Пароль: <input id="regPass" type="password"></div>
+      <div><button class="save" onclick="doRegister()">Создать учителя</button></div>
+      <div id="regMsg"></div>
+      <p class="authLink"><a href="#" onclick="showLogin();return false"><b>Есть аккаунт — войти</b></a></p>
+      <p class="authLink"><a href="#" onclick="showSPLogin();return false">Дневник ученика — вход по коду</a></p>
+    </div>
+    <div id="studentParentBlock" style="display:none">
+      <p><b>Дневник ученика и родителя.</b><br>Введите код доступа, выданный учителем.</p>
+      <div class="field">Код доступа: <input id="spCode" placeholder="Например: K7M2XQ" style="text-transform:uppercase" onkeydown="if(event.key==='Enter')doSPLogin()"></div>
+      <div class="field">Войти как:
+        <label><input type="radio" name="spRole" value="student" checked> ученик</label>
+        <label><input type="radio" name="spRole" value="parent"> родитель</label>
+      </div>
+      <div><button class="save" onclick="doSPLogin()">Войти</button></div>
+      <div id="spMsg"></div>
+      <p class="authLink"><a href="#" onclick="showLogin();return false"><b>Войти как учитель</b></a></p>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <button data-tab="grid" class="active">Журнал (сетка)</button>
+  <button data-tab="students" class="tOnly">Ученики</button>
+  <button data-tab="ktp" class="tOnly">КТП / темы</button>
+  <button data-tab="hw">Домашние задания</button>
+  <button data-tab="hwfill" class="tOnly">ДЗ по ученикам</button>
+  <button data-tab="grades" class="tOnly">Оценки</button>
+  <button data-tab="attendance" class="tOnly">Пропуски</button>
+  <button data-tab="report">Успеваемость</button>
+  <button data-tab="remarks" class="tOnly">Замечания</button>
+</nav>
+
+<div class="toolbar">
+  <span class="quarterBox">📖 Четверть:
+    <select id="qSel" onchange="onQuarterChange()">
+      <option value="0">все</option>
+      <option value="1">1 четверть</option>
+      <option value="2">2 четверть</option>
+      <option value="3">3 четверть</option>
+      <option value="4">4 четверть</option>
+    </select>
+  </span>
+  <button id="btnExport" onclick="exportExcel()">💾 Сохранить в Excel</button>
+  <button id="btnImport" onclick="document.getElementById('fileImport').click()">📂 Загрузить из Excel</button>
+  <button id="btnTemplate" onclick="downloadTemplate()">📄 Шаблон Excel</button>
+  <button id="btnKtpInfo" onclick="loadKtpInformatics()">📚 Загрузить КТП информатики</button>
+  <button id="btnDocx" onclick="document.getElementById('fileDocx').click()">📄 Загрузить DOCX</button>
+  <button id="btnDiary" onclick="showSPLogin()">📔 Дневник ученика</button>
+  <button id="btnAddTeacherWrap" onclick="addTeacher()" style="display:none">➕ Добавить учителя</button>
+  <button id="btnChangePass" onclick="changeMyPassword()" style="display:none">🔑 Сменить пароль</button>
+  <input type="file" id="fileImport" accept=".xlsx,.xls,.csv" style="display:none" onchange="importExcel(this)">
+  <input type="file" id="fileDocx" accept=".docx" style="display:none" onchange="importDocx(this)">
+</div>
+
+<!-- ЖУРНАЛ-СЕТКА -->
+<section id="grid" class="active">
+  <h2>Журнал оценок и пропусков</h2>
+  <div class="formRow">
+    <span class="label">Предмет:</span> <select id="gridSubj" onchange="buildGrid()"></select>
+    <span class="label">Класс:</span> <select id="gridCls" onchange="buildGrid()"></select>
+    <label><input type="checkbox" id="gridShowTopics" onchange="buildGrid()"> темы и ДЗ</label>
+    <button class="save" onclick="buildGrid()">Показать</button>
+    <button id="btnSetQ" class="orange" onclick="setAllQuarterMarks()">🎓 Выставить четвертные</button>
+  </div>
+  <div class="chipsRow"><span class="label">Классы:</span> <span id="classChips"></span></div>
+  <p class="gridHint">Учитель: клик по клетке — оценка 2–5 или «н/а» (несколько через запятую), затем выбирается тип оценки (вес: КТ/КР — ×20, самост. работа — ×15, остальное — ×10).
+     Оставьте поле пустым — клетка станет пропуском (УП/Б/НП); клик по красной клетке снимает пропуск.
+     Клик по дате в шапке — тема, тип урока и ДЗ. Четвертные и годовая считаются автоматически; клик по зелёной/синей клетке — задать вручную, пусто — вернуть расчёт.</p>
+  <div class="table-wrapper"><table id="gridTable" class="grid-table"></table></div>
+</section>
+
+<!-- УЧЕНИКИ -->
+<section id="students">
+  <h2>Классы и ученики</h2>
+  <div id="studentsEdit" style="display:none">
+    <div class="formRow">
+      <span class="label">Группа предмета:</span>
+      <select id="subjGroup">
+        <option>английский</option><option>информатика</option><option>труд</option>
+        <option>основной</option><option>другой</option>
+      </select>
+      <span class="label">Предмет:</span> <input id="subj" placeholder="Например: Английский язык" style="width:220px">
+      <button class="save" onclick="addSubject()">Добавить предмет</button>
+    </div>
+    <div class="formRow">
+      <span class="label">Класс:</span> <input id="cls" placeholder="7А" style="width:80px">
+      <span class="label">ФИО:</span> <input id="fio" placeholder="Иванов Иван" style="width:220px">
+      <button class="save" onclick="addStudent()">Добавить ученика</button>
+    </div>
+  </div>
+  <h3>Список и коды доступа</h3>
+  <p class="gridHint">Код общий для ученика и родителя: оба входят под одним кодом, выбирая роль на экране входа.</p>
+  <div class="table-wrapper"><table id="studentsTable"></table></div>
+</section>
+
+<!-- КТП -->
+<section id="ktp">
+  <h2>Календарно-тематическое планирование</h2>
+  <div id="ktpEdit" style="display:none">
+    <div class="formRow">
+      <span class="label">Предмет:</span> <select id="ktpSubj"></select>
+      <span class="label">Класс:</span> <select id="ktpCls"></select>
+      <span class="label">Дата:</span> <input type="date" id="ktpDate">
+      <span class="label">№ урока:</span> <input id="ktpNum" type="number" style="width:70px">
+      <span class="label">Тип:</span>
+      <select id="ktpType">
+        <option>урок</option><option>КТ/КР</option><option>самост. работа</option>
+        <option>тест</option><option>лабораторная</option><option>экскурсия</option><option>проект</option>
+      </select>
+    </div>
+    <div class="formRow">
+      <span class="label">Тема:</span> <input id="ktpTopic" placeholder="Тема урока" style="width:300px">
+      <span class="label">ДЗ:</span> <input id="ktpHw" placeholder="Домашнее задание" style="width:220px">
+      <button class="save" onclick="addLesson()">Добавить урок</button>
+    </div>
+  </div>
+  <div class="table-wrapper"><table id="ktpTable"></table></div>
+</section>
+
+<!-- ДЗ НА ДАТУ -->
+<section id="hw">
+  <h2>Домашние задания на дату</h2>
+  <div class="formRow">
+    <span class="label">Дата:</span> <input type="date" id="hwDate">
+    <span class="label">Класс:</span> <select id="hwCls"></select>
+    <button class="save" onclick="showHw()">Показать</button>
+  </div>
+  <div class="table-wrapper"><table id="hwTable"></table></div>
+</section>
+
+<!-- ДЗ ПО УЧЕНИКАМ -->
+<section id="hwfill">
+  <h2>ДЗ по ученикам</h2>
+  <div class="formRow">
+    <span class="label">Предмет:</span> <select id="hwfSubj"></select>
+    <span class="label">Класс:</span> <select id="hwfCls"></select>
+    <span class="label">Дата:</span> <input type="date" id="hwfDate">
+    <button class="save" onclick="showHwFill()">Загрузить список</button>
+  </div>
+  <div id="hwfTopic"></div>
+  <div class="table-wrapper"><table id="hwFillTable"></table></div>
+</section>
+
+<!-- ОЦЕНКИ -->
+<section id="grades">
+  <h2>Выставление оценок списком</h2>
+  <div class="formRow">
+    <span class="label">Предмет:</span> <select id="grSubj"></select>
+    <span class="label">Класс:</span> <select id="grCls"></select>
+    <span class="label">Дата:</span> <input type="date" id="grDate">
+    <span class="label">Тип:</span>
+    <select id="grType"><option>ответ</option><option>ДЗ</option><option>КТ/КР</option><option>самост. работа</option><option>тест</option></select>
+    <button class="save" onclick="showGradeForm()">Загрузить список</button>
+  </div>
+  <div class="table-wrapper"><table id="gradesTable"></table></div>
+</section>
+
+<!-- ПРОПУСКИ -->
+<section id="attendance">
+  <h2>Посещаемость</h2>
+  <div class="formRow">
+    <span class="label">Класс:</span> <select id="attCls"></select>
+    <span class="label">Дата:</span> <input type="date" id="attDate">
+    <span class="label">Причина:</span>
+    <select id="attReason">
+      <option value="УП">УП (уважительная причина)</option>
+      <option value="Б">Б (болел)</option>
+      <option value="НП">НП (неуважительная)</option>
+    </select>
+    <button class="save" onclick="showAttendance()">Загрузить список</button>
+  </div>
+  <div class="table-wrapper"><table id="attTable"></table></div>
+  <h3>Статистика пропусков</h3>
+  <div class="table-wrapper"><table id="attStats"></table></div>
+</section>
+
+<!-- УСПЕВАЕМОСТЬ -->
+<section id="report">
+  <h2>Отчёт по успеваемости</h2>
+  <div class="formRow">
+    <span class="label">Класс:</span> <select id="repCls" onchange="fillRepStudents()"></select>
+    <span class="label">Ученик:</span> <select id="repStudent"></select>
+    <button class="save" onclick="showReport()">Показать</button>
+  </div>
+  <div class="table-wrapper"><table id="reportTable"></table></div>
+  <h3>Замечания</h3>
+  <div class="remarkList" id="reportRemarks"></div>
+</section>
+
+<!-- ЗАМЕЧАНИЯ -->
+<section id="remarks">
+  <h2>Замечания на учеников</h2>
+  <div class="formRow">
+    <span class="label">Класс:</span> <select id="remCls" onchange="fillRemStudents()"></select>
+    <span class="label">Ученик:</span> <select id="remStudent"></select>
+    <button class="save" onclick="loadRemarks()">Показать</button>
+  </div>
+  <div id="remarkEditor" style="display:none" class="remarkBox">
+    <div class="label">Новое замечание:</div>
+    <textarea id="remText" placeholder="Например: Не сдал домашнюю работу, требуется консультация..."></textarea>
+    <button class="save" onclick="saveRemark()">Добавить замечание</button>
+  </div>
+  <div class="remarkList" id="remarkList"></div>
+</section>
+
+<script>
+// ================= ХРАНИЛИЩЕ =================
+const DB_KEY = 'schoolJournal_v6';
+let db = null;
+try { db = JSON.parse(localStorage.getItem(DB_KEY) || 'null'); } catch(e){ db = null; }
+if (!db) db = { subjects: [], students: [], teachers: [], lessons: [] };
+if (!db.teachers) db.teachers = [];
+if (!db.subjects) db.subjects = [];
+if (!db.students) db.students = [];
+if (!db.lessons) db.lessons = [];
+db.subjects = db.subjects.map(function(s){ return typeof s === 'string' ? { name: s, group: 'основной' } : s; });
+db.students.forEach(function(s){
+  if (!s.grades) s.grades = [];
+  if (!s.absents) s.absents = [];
+  if (!s.hw) s.hw = [];
+  if (!s.remarks) s.remarks = [];
+  if (!s.quarter) s.quarter = {};
+  if (!s.code) s.code = generateCode();
+});
+function save(){ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+function generateCode(){
+  var chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var c = '';
+  for (var i = 0; i < 6; i++) c += chars.charAt(Math.floor(Math.random() * chars.length));
+  return c;
+}
+
+// ================= ВСПОМОГАТЕЛЬНОЕ =================
+function v(id){ return document.getElementById(id).value; }
+function esc(s){
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function jsq(s){
+  return String(s === undefined || s === null ? '' : s)
+    .replace(/\\/g,'\\\\').replace(/'/g,"\\'");
+}
+function isNA(t){
+  var low = String(t||'').toLowerCase().replace(/[.\s\/]/g,'');
+  return low === 'на' || low === 'na';
+}
+function parseMarksInput(str){
+  var out = [];
+  String(str || '').split(/[,\s]+/).forEach(function(x){
+    var t = x.trim();
+    if (!t) return;
+    if (isNA(t)) { out.push('н/а'); return; }
+    var n = parseInt(t, 10);
+    if (n >= 2 && n <= 5) out.push(n);
+  });
+  return out;
+}
+function markCellHtml(m){ return (m === 'н/а') ? '<span class="markNA">н/а</span>' : String(m); }
+function toDateStr(val){
+  if (val instanceof Date && !isNaN(val))
+    return val.getFullYear() + '-' + String(val.getMonth()+1).padStart(2,'0') + '-' + String(val.getDate()).padStart(2,'0');
+  var s = String(val || '').trim();
+  var m = s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/);
+  if (m) return m[3]+'-'+m[2]+'-'+m[1];
+  m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return m[1]+'-'+m[2]+'-'+m[3];
+  return s;
+}
+function fmtDateShort(d){
+  var m = String(d||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? m[3] + '.' + m[2] : d;
+}
+function normReason(r){
+  r = String(r||'').trim().toUpperCase().replace(/[\s.]/g,'');
+  if (r === 'УП' || r.indexOf('УВАЖ') === 0) return 'УП';
+  if (r === 'Б' || r.indexOf('БОЛ') === 0) return 'Б';
+  return 'НП';
+}
+function normHwStatus(x){
+  x = String(x||'').toLowerCase().trim();
+  if (x.indexOf('не') === 0) return 'не сдано';
+  if (x.indexOf('час') === 0 || x === 'н') return 'частично';
+  return 'сдано';
+}
+function normType(t){
+  t = String(t||'').trim().toLowerCase();
+  if (!t) return 'ответ';
+  if (t.indexOf('кт') >= 0 || t.indexOf('кр') >= 0 || t.indexOf('контр') >= 0) return 'КТ/КР';
+  if (t.indexOf('самост') >= 0 || t === 'ср') return 'самост. работа';
+  if (t.indexOf('тест') >= 0) return 'тест';
+  if (t.indexOf('дз') >= 0) return 'ДЗ';
+  if (t.indexOf('урок') >= 0) return 'урок';
+  if (t.indexOf('ответ') >= 0) return 'ответ';
+  return t;
+}
+function shortType(t){
+  var n = normType(t);
+  if (n === 'КТ/КР') return 'КТ';
+  if (n === 'самост. работа') return 'СР';
+  if (n === 'тест') return 'Т';
+  if (n === 'ДЗ') return 'ДЗ';
+  return '';
+}
+
+// ================= ЧЕТВЕРТИ И ВЕСА =================
+function quarterFromDate(dateStr){
+  var m = String(dateStr||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  var mo = parseInt(m[2], 10);
+  if (mo >= 9 && mo <= 10) return 1;
+  if (mo === 11 || mo === 12) return 2;
+  if (mo >= 1 && mo <= 2) return 3;
+  return 4;
+}
+var Q_KEY = 'journalQuarter';
+function curQ(){
+  var q = localStorage.getItem(Q_KEY) || '0';
+  return q === '0' ? null : parseInt(q, 10);
+}
+function qMatch(q){ var c = curQ(); return !c || !q || q === c; }
+function qLabel(){ var q = curQ(); return q ? q + ' четверть' : 'все четверти'; }
+function onQuarterChange(){
+  localStorage.setItem(Q_KEY, v('qSel'));
+  buildGrid(); renderKtp(); showHw(); showHwFill(); showGradeForm(); showAttendance(); showWhoAmI();
+}
+(function initQuarter(){
+  document.getElementById('qSel').value = localStorage.getItem(Q_KEY) || '0';
+})();
+
+function getWeight(type){
+  var t = String(type || '').toLowerCase();
+  if (t.indexOf('кт') >= 0 || t.indexOf('кр') >= 0) return 20;
+  if (t.indexOf('самост') >= 0) return 15;
+  return 10;
+}
+function calcWeightedAvg(marks){
+  if (!marks || !marks.length) return null;
+  var sum = 0, wsum = 0;
+  marks.forEach(function(m){ var w = getWeight(m.type); sum += m.mark * w; wsum += w; });
+  return wsum > 0 ? Math.round((sum / wsum) * 100) / 100 : null;
+}
+function numericMarks(s, subj, q){
+  return s.grades.filter(function(g){
+    return g.subj === subj && typeof g.mark === 'number' && (q ? g.q === q : true);
+  });
+}
+function quarterCellVal(s, subj, q){
+  var man = (s.quarter[subj] || {})[q];
+  if (man) return { val: man, manual: true };
+  var auto = calcWeightedAvg(numericMarks(s, subj, q));
+  if (auto === null) return { val: '', manual: false };
+  return { val: Math.round(auto), manual: false };
+}
+function yearCellVal(s, subj){
+  var man = (s.quarter[subj] || {}).year;
+  if (man) return { val: man, manual: true };
+  var auto = calcWeightedAvg(numericMarks(s, subj, null));
+  if (auto === null) return { val: '', manual: false };
+  return { val: Math.round(auto), manual: false };
+}
+
+// ================= РОЛИ И ВХОД =================
+var SESSION_KEY = 'journalUser';
+var REMEMBER_KEY = 'journalRememberTeacher';
+var TEACHER_TABS = ['students','ktp','hwfill','grades','attendance','remarks'];
+function hashPass(s){
+  var h = 5381;
+  for (var i = 0; i < s.length; i++) h = (((h << 5) + h) ^ s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function currentUser(){
+  try { return JSON.parse(sessionStorage.getItem(SESSION_KEY) || 'null'); }
+  catch(e){ return null; }
+}
+function canEdit(){ var u = currentUser(); return !!(u && u.role === 'teacher'); }
+function currentStudent(){
+  var u = currentUser();
+  if (!u || u.role === 'teacher') return null;
+  return db.students[u.idx] || null;
+}
+function showWhoAmI(){
+  var u = currentUser();
+  var el = document.getElementById('whoAmI');
+  if (!u) { el.innerHTML = ''; return; }
+  var badge = '';
+  if (u.role === 'teacher') badge = '<span class="roleBadge roleT">учитель</span>';
+  else if (u.role === 'student') badge = '<span class="roleBadge roleS">ученик</span>';
+  else badge = '<span class="roleBadge roleP">родитель</span>';
+  el.innerHTML = '<span class="name">' + esc(u.name) + '</span> ' + badge +
+    ' <span style="opacity:.85">' + qLabel() + '</span> <button onclick="logout()">Выйти</button>';
+  var isT = u.role === 'teacher';
+  ['btnAddTeacherWrap','btnChangePass','btnExport','btnImport','btnTemplate','btnKtpInfo','btnDocx','btnDiary']
+    .forEach(function(id){ document.getElementById(id).style.display = isT ? 'inline-block' : 'none'; });
+  var btnQ = document.getElementById('btnSetQ');
+  if (btnQ) btnQ.style.display = isT ? 'inline-block' : 'none';
+}
+function enterAs(u){
+  sessionStorage.setItem(SESSION_KEY, JSON.stringify(u));
+  document.getElementById('authOverlay').style.display = 'none';
+  setupRoleUI();
+  showWhoAmI();
+  refreshSelects();
+  renderStudents();
+  renderKtp();
+  renderClassChips();
+  if (u.role === 'teacher') { activateTab('grid'); }
+  else {
+    var s = currentStudent();
+    if (s) {
+      document.getElementById('repCls').value = s.cls;
+      fillRepStudents();
+      document.getElementById('repStudent').value = db.students.indexOf(s);
+    }
+    activateTab('report');
+  }
+}
+function setupRoleUI(){
+  var isT = canEdit();
+  document.getElementById('studentsEdit').style.display = isT ? 'block' : 'none';
+  document.getElementById('ktpEdit').style.display = isT ? 'block' : 'none';
+  document.getElementById('remarkEditor').style.display = 'none';
+  document.querySelectorAll('nav button').forEach(function(b){
+    if (TEACHER_TABS.indexOf(b.getAttribute('data-tab')) >= 0) b.style.display = isT ? '' : 'none';
+  });
+}
+function logout(){
+  sessionStorage.removeItem(SESSION_KEY);
+  showWhoAmI();
+  document.getElementById('authOverlay').style.display = 'flex';
+  document.getElementById('authPass').value = '';
+  showLogin();
+}
+function showLogin(){
+  document.getElementById('loginBlock').style.display = 'block';
+  document.getElementById('registerBlock').style.display = 'none';
+  document.getElementById('studentParentBlock').style.display = 'none';
+  document.getElementById('authMsg').textContent = '';
+}
+function showRegister(){
+  document.getElementById('loginBlock').style.display = 'none';
+  document.getElementById('registerBlock').style.display = 'block';
+  document.getElementById('studentParentBlock').style.display = 'none';
+  document.getElementById('regMsg').textContent = '';
+}
+function showSPLogin(){
+  document.getElementById('loginBlock').style.display = 'none';
+  document.getElementById('registerBlock').style.display = 'none';
+  document.getElementById('studentParentBlock').style.display = 'block';
+  document.getElementById('spMsg').textContent = '';
+  document.getElementById('authOverlay').style.display = 'flex';
+}
+function doRegister(){
+  var name = document.getElementById('regName').value.trim();
+  var pass = document.getElementById('regPass').value;
+  var msg = document.getElementById('regMsg');
+  if (!name) { msg.textContent = 'Введите имя'; return; }
+  if (pass.length < 4) { msg.textContent = 'Пароль — минимум 4 символа'; return; }
+  if (db.teachers.some(function(t){ return t.name === name; })) { msg.textContent = 'Учитель с таким именем уже есть'; return; }
+  db.teachers.push({ name: name, hash: hashPass(pass) });
+  save();
+  enterAs({ role: 'teacher', name: name });
+}
+function doLogin(){
+  var name = document.getElementById('authName').value.trim();
+  var pass = document.getElementById('authPass').value;
+  var msg = document.getElementById('authMsg');
+  if (!name) { msg.textContent = 'Введите имя учителя'; return; }
+  var remember = document.getElementById('rememberMe').checked;
+  var t = db.teachers.find(function(x){ return x.name === name; });
+  if (!t) {
+    if (confirm('На этом устройстве ещё нет учителя «' + name + '».\n\nСоздать аккаунт с этим именем и паролем?')) {
+      if (pass.length < 4) { msg.textContent = 'Пароль — минимум 4 символа'; return; }
+      db.teachers.push({ name: name, hash: hashPass(pass) });
+      save();
+      if (remember) localStorage.setItem(REMEMBER_KEY, name);
+      enterAs({ role: 'teacher', name: name });
+    }
+    return;
+  }
+  if (t.hash !== hashPass(pass)) { msg.textContent = 'Неверный пароль'; return; }
+  if (remember) localStorage.setItem(REMEMBER_KEY, name);
+  enterAs({ role: 'teacher', name: t.name });
+}
+function doSPLogin(){
+  var code = document.getElementById('spCode').value.trim().toUpperCase();
+  var role = document.querySelector('input[name="spRole"]:checked').value;
+  var msg = document.getElementById('spMsg');
+  var idx = db.students.findIndex(function(s){ return String(s.code).toUpperCase() === code; });
+  if (idx < 0) { msg.textContent = 'Код не найден. Уточните его у учителя.'; return; }
+  enterAs({ role: role, name: db.students[idx].fio, idx: idx });
+}
+function addTeacher(){
+  if (!canEdit()) return;
+  var name = prompt('Имя нового учителя:');
+  if (!name) return;
+  var pass = prompt('Пароль для ' + name + ' (минимум 4 символа):');
+  if (!pass || pass.length < 4) return alert('Пароль слишком короткий');
+  db.teachers.push({ name: name.trim(), hash: hashPass(pass) });
+  save(); alert('Учитель добавлен. Вход — по имени и паролю.');
+}
+function changeMyPassword(){
+  if (!canEdit()) return;
+  var oldP = prompt('Старый пароль:');
+  if (oldP === null) return;
+  var u = currentUser();
+  var t = db.teachers.find(function(x){ return x.name === u.name; });
+  if (!t || t.hash !== hashPass(oldP)) return alert('Старый пароль неверный');
+  var newP = prompt('Новый пароль (минимум 4 символа):');
+  if (!newP || newP.length < 4) return alert('Пароль слишком короткий');
+  t.hash = hashPass(newP); save();
+  alert('Пароль изменён');
+}
+(function initAuth(){
+  var remembered = localStorage.getItem(REMEMBER_KEY);
+  if (remembered && db.teachers.some(function(t){ return t.name === remembered; })) {
+    enterAs({ role: 'teacher', name: remembered });
+    return;
+  }
+  if (currentUser()) {
+    document.getElementById('authOverlay').style.display = 'none';
+    setupRoleUI();
+  } else if (db.teachers.length === 0) {
+    showRegister();
+  } else {
+    showLogin();
+  }
+  showWhoAmI();
+})();
+
+// ================= ВКЛАДКИ =================
+function activateTab(tab){
+  document.querySelectorAll('nav button').forEach(function(x){ x.classList.remove('active'); });
+  document.querySelectorAll('section').forEach(function(x){ x.classList.remove('active'); });
+  var btn = document.querySelector('nav button[data-tab="' + tab + '"]');
+  if (btn) btn.classList.add('active');
+  var sec = document.getElementById(tab);
+  if (sec) sec.classList.add('active');
+  refreshSelects();
+  if (tab === 'grid') { buildGrid(); renderClassChips(); }
+  if (tab === 'report') showReport();
+  if (tab === 'remarks') loadRemarks();
+  if (tab === 'students') renderStudents();
+  if (tab === 'ktp') renderKtp();
+}
+document.querySelectorAll('nav button').forEach(function(b){
+  b.onclick = function(){ activateTab(b.getAttribute('data-tab')); };
+});
+
+// ================= КЛАССЫ-ЧИПСЫ =================
+function renderClassChips(){
+  var box = document.getElementById('classChips');
+  if (!box) return;
+  var classes = Array.from(new Set(db.students.map(function(s){ return s.cls; }))).filter(Boolean).sort();
+  var self = currentStudent();
+  if (self) classes = classes.filter(function(c){ return c === self.cls; });
+  var cur = v('gridCls');
+  if (classes.indexOf(cur) < 0) cur = classes[0] || '';
+  box.innerHTML = classes.map(function(c){
+    return '<button class="chip' + (c === cur ? ' on' : '') + '" onclick="pickClass(\'' + jsq(c) + '\')">' + esc(c) + '</button>';
+  }).join('');
+  if (cur) { document.getElementById('gridCls').value = cur; buildGrid(); }
+}
+function pickClass(c){
+  document.getElementById('gridCls').value = c;
+  renderClassChips();
+  buildGrid();
+}
+
+// ================= СЕТКА ЖУРНАЛА =================
+function buildGrid(){
+  var subj = v('gridSubj'), cls = v('gridCls');
+  var showT = document.getElementById('gridShowTopics').checked;
+  var el = document.getElementById('gridTable');
+  if (!subj || !cls) { el.innerHTML = '<tr><td class="empty">Выберите предмет и класс</td></tr>'; return; }
+
+  var editable = canEdit();
+  var students = db.students.filter(function(s){ return s.cls === cls; });
+  if (!students.length) { el.innerHTML = '<tr><td class="empty">В классе нет учеников</td></tr>'; return; }
+
+  var lessons = (db.lessons||[]).filter(function(l){ return l.cls === cls && l.subj === subj && qMatch(l.q); });
+  var dates = new Set(lessons.map(function(l){ return l.date; }));
+  students.forEach(function(s){
+    s.grades.forEach(function(g){
+      if (g.subj === subj && qMatch(g.q)) dates.add(g.date);
+    });
+  });
+  var dArr = Array.from(dates).sort().filter(Boolean);
+
+  if (!dArr.length) {
+    el.innerHTML = '<tr><td class="empty">В ' + qLabel() + ' для этого предмета и класса пока нет уроков и оценок</td></tr>';
+    return;
+  }
+  function lessonBy(d){ return lessons.find(function(l){ return l.date === d; }); }
+
+  var html = '<tr><th class="namecol" style="text-align:left">Ученик</th>';
+  dArr.forEach(function(d){
+    var l = lessonBy(d);
+    html += '<th class="datecol' + (editable ? ' editable' : '') + '" title="' + esc(l ? l.topic : '') + '"' +
+      (editable ? ' onclick="editLessonCell(\'' + jsq(d) + '\',\'' + jsq(cls) + '\',\'' + jsq(subj) + '\')"' : '') + '>' +
+      fmtDateShort(d) +
+      (l && l.type && l.type !== 'урок' ? '<br><span class="lessonType">' + esc(l.type) + '</span>' : '') +
+      '</th>';
+  });
+  html += '<th>Ч1</th><th>Ч2</th><th>Ч3</th><th>Ч4</th><th>Год</th><th>Средн.</th><th>УП/Б/НП</th></tr>';
+
+  if (showT) {
+    html += '<tr><td class="topicRow"><b>Тема / ДЗ</b></td>';
+    dArr.forEach(function(d){
+      var l = lessonBy(d);
+      html += '<td class="topicRow">' + (l ? esc(l.topic) + (l.hw ? '<br><b>ДЗ:</b> ' + esc(l.hw) : '') : '—') + '</td>';
+    });
+    html += '<td class="topicRow" colspan="7"></td></tr>';
+  }
+
+  students.forEach(function(s){
+    var idx = db.students.indexOf(s);
+    html += '<tr><td class="namecol">' + esc(s.fio) + '</td>';
+    dArr.forEach(function(d){
+      var abs = s.absents.find(function(x){ return x.date === d && qMatch(x.q); });
+      var gs = s.grades.filter(function(g){ return g.subj === subj && g.date === d && qMatch(g.q); });
+      if (abs)
+        html += '<td class="cellAbs' + (editable ? ' editable' : '') + '"' +
+          (editable ? ' onclick="cellAbsent(' + idx + ',\'' + jsq(d) + '\',\'' + jsq(subj) + '\')"' : '') + '>' + esc(abs.reason) + '</td>';
+      else
+        html += '<td class="cellMark' + (editable ? ' editable' : '') + '"' +
+          (editable ? ' onclick="cellEdit(' + idx + ',\'' + jsq(d) + '\',\'' + jsq(subj) + '\')"' : '') + '>' +
+          gs.map(function(g){
+            var st = shortType(g.type);
+            return markCellHtml(g.mark) + (st ? '<span class="markType">' + esc(st) + '</span>' : '');
+          }).join(' ') + '</td>';
+    });
+    ['Ч1','Ч2','Ч3','Ч4'].forEach(function(qn){
+      var qc = quarterCellVal(s, subj, qn);
+      html += '<td class="cellQ' + (qc.manual ? ' manual' : '') + (editable ? ' editable' : '') + '"' +
+        (editable ? ' onclick="setQuarter(' + idx + ',\'' + jsq(subj) + '\',\'' + qn + '\')"' : '') + '>' +
+        (qc.val !== '' ? markCellHtml(qc.val) : '') + '</td>';
+    });
+    var yc = yearCellVal(s, subj);
+    html += '<td class="cellYear' + (editable ? ' editable' : '') + '"' +
+      (editable ? ' onclick="setQuarter(' + idx + ',\'' + jsq(subj) + '\',\'year\')"' : '') + '>' +
+      (yc.val !== '' ? markCellHtml(yc.val) : '') + '</td>';
+    var avg = calcWeightedAvg(numericMarks(s, subj, curQ()));
+    var c = { 'УП':0, 'Б':0, 'НП':0 };
+    s.absents.forEach(function(a){ if (c[a.reason] !== undefined) c[a.reason]++; });
+    html += '<td class="cellAvg">' + (avg !== null ? avg.toFixed(2) : '—') + '</td>' +
+      '<td class="cellCnt">' + c['УП'] + ' / ' + c['Б'] + ' / ' + c['НП'] + '</td></tr>';
+  });
+  el.innerHTML = html;
+}
+function editLessonCell(d, cls, subj){
+  if (!canEdit()) return;
+  var l = (db.lessons||[]).find(function(x){ return x.date === d && x.cls === cls && x.subj === subj; });
+  var topic = prompt('Тема урока за ' + d + ':', l ? l.topic : '');
+  if (topic === null) return;
+  var type = prompt('Тип урока (урок, КТ/КР, самост. работа, тест, лабораторная, экскурсия, проект):', l ? l.type : 'урок');
+  if (type === null) return;
+  var hw = prompt('Домашнее задание:', l ? l.hw : '');
+  if (hw === null) return;
+  var num = prompt('№ урока:', l ? l.num : '');
+  if (num === null) return;
+  if (!topic.trim()) return;
+  if (l) {
+    l.topic = topic.trim(); l.type = type.trim() || 'урок';
+    l.hw = hw.trim(); l.num = num.trim();
+  } else {
+    db.lessons.push({ cls: cls, subj: subj, date: d, q: quarterFromDate(d),
+      topic: topic.trim(), type: type.trim() || 'урок', hw: hw.trim(), num: num.trim() });
+  }
+  save(); buildGrid(); renderKtp();
+}
+function cellEdit(idx, d, subj){
+  if (!canEdit()) return;
+  var s = db.students[idx];
+  var existing = s.grades.filter(function(g){ return g.subj === subj && g.date === d; });
+  var cur = existing.map(function(g){ return g.mark; }).join(', ');
+  var curType = existing.length ? existing[0].type : '';
+  var lesson = (db.lessons||[]).find(function(x){ return x.date === d && x.cls === s.cls && x.subj === subj; });
+  var defType = curType || (lesson ? lesson.type : 'ответ');
+  var inp = prompt('Ученик: ' + s.fio + '\nДата: ' + d + '\nОценки 2–5 через запятую или «н/а».\nОставьте пустым — поставить ПРОПУСК:', cur);
+  if (inp === null) return;
+  var marks = parseMarksInput(inp);
+  if (!marks.length) { cellAbsent(idx, d, subj); return; }
+  var t = prompt('Тип оценки (ответ, ДЗ, КТ/КР, самост. работа, тест):', defType);
+  if (t === null) return;
+  t = normType(t);
+  s.grades = s.grades.filter(function(g){ return !(g.subj === subj && g.date === d); });
+  marks.forEach(function(m){
+    s.grades.push({ subj: subj, date: d, q: quarterFromDate(d), type: t, mark: m, note: '' });
+  });
+  s.absents = s.absents.filter(function(x){ return x.date !== d; });
+  save(); buildGrid();
+}
+function cellAbsent(idx, d, subj){
+  if (!canEdit()) return;
+  var s = db.students[idx];
+  var abs = s.absents.find(function(x){ return x.date === d; });
+  if (abs) {
+    if (confirm('Снять отметку ' + abs.reason + ' у ' + s.fio + ' за ' + d + '?')) {
+      s.absents = s.absents.filter(function(x){ return x !== abs; });
+      save(); buildGrid(); showAttendance();
+    }
+  } else {
+    var r = prompt('Пропуск у ' + s.fio + ' за ' + d + '.\nПричина (УП — уважительная, Б — болел, НП — неуважительная):', 'Б');
+    if (r) {
+      s.absents.push({ date: d, q: quarterFromDate(d), reason: normReason(r) });
+      save(); buildGrid(); showAttendance();
+    }
+  }
+}
+function setQuarter(idx, subj, q){
+  if (!canEdit()) return;
+  var s = db.students[idx];
+  if (!s.quarter[subj]) s.quarter[subj] = {};
+  var label = (q === 'year') ? 'годовую' : q;
+  var inp = prompt(s.fio + ': ' + label + ' оценка (2–5 или «н/а»; пусто — вернуть автоматический расчёт):', s.quarter[subj][q] || '');
+  if (inp === null) return;
+  var val = inp.trim();
+  if (!val) {
+    delete s.quarter[subj][q];
+  } else if (isNA(val)) {
+    s.quarter[subj][q] = 'н/а';
+  } else {
+    var n = parseInt(val, 10);
+    if (n < 2 || n > 5) { alert('Оценка должна быть от 2 до 5 или «н/а»'); return; }
+    s.quarter[subj][q] = n;
+  }
+  save(); buildGrid();
+}
+function setAllQuarterMarks(){
+  if (!canEdit()) return;
+  var cls = v('gridCls'), subj = v('gridSubj');
+  if (!cls || !subj) return alert('Выберите предмет и класс');
+  var q = curQ();
+  if (!q) return alert('Выберите конкретную четверть в переключателе сверху');
+  var qn = 'Ч' + q;
+  var students = db.students.filter(function(s){ return s.cls === cls; });
+  if (!students.length) return alert('В классе нет учеников');
+  for (var i = 0; i < students.length; i++) {
+    var s = students[i];
+    if (!s.quarter[subj]) s.quarter[subj] = {};
+    var inp = prompt((i+1) + '/' + students.length + ' ' + s.fio + ': оценка за ' + qLabel() +
+      ' (2–5 или «н/а»; пусто — автоматический расчёт):', s.quarter[subj][qn] || '');
+    if (inp === null) break;
+    var val = inp.trim();
+    if (!val) { delete s.quarter[subj][qn]; continue; }
+    if (isNA(val)) { s.quarter[subj][qn] = 'н/а'; continue; }
+    var n = parseInt(val, 10);
+    if (n >= 2 && n <= 5) s.quarter[subj][qn] = n;
+    else alert('Неверное значение, пропущено: ' + s.fio);
+  }
+  save(); buildGrid();
+}
+
+// ================= УЧЕНИКИ И ПРЕДМЕТЫ =================
+function addSubject(){
+  if (!canEdit()) return;
+  var name = document.getElementById('subj').value.trim();
+  var group = v('subjGroup');
+  if (!name) return alert('Введите название предмета');
+  if (!db.subjects.some(function(s){ return s.name === name; })) {
+    db.subjects.push({ name: name, group: group });
+    save(); refreshSelects();
+  }
+  document.getElementById('subj').value = '';
+}
+function addStudent(){
+  if (!canEdit()) return;
+  var cls = document.getElementById('cls').value.trim();
+  var fio = document.getElementById('fio').value.trim();
+  if (!cls || !fio) return alert('Укажите класс и ФИО');
+  if (db.students.some(function(s){ return s.cls === cls && s.fio === fio; })) return alert('Такой ученик уже есть');
+  db.students.push({ cls: cls, fio: fio, code: generateCode(), grades: [], absents: [], hw: [], remarks: [], quarter: {} });
+  save();
+  document.getElementById('fio').value = '';
+  renderStudents(); refreshSelects(); renderClassChips();
+}
+function delStudent(i){
+  if (!canEdit()) return;
+  if (!confirm('Удалить ученика «' + db.students[i].fio + '» вместе со всеми оценками?')) return;
+  db.students.splice(i,1); save(); renderStudents(); refreshSelects(); renderClassChips();
+}
+function regenCode(i){
+  if (!canEdit()) return;
+  db.students[i].code = generateCode(); save(); renderStudents();
+}
+function renderStudents(){
+  var el = document.getElementById('studentsTable');
+  if (!db.students.length) {
+    el.innerHTML = '<tr><td class="empty">Учеников пока нет — добавьте выше или загрузите из Excel/DOCX</td></tr>';
+    return;
+  }
+  var editable = canEdit();
+  var html = '<tr><th>Класс</th><th>ФИО</th>';
+  if (editable) html += '<th>Код доступа (ученик + родитель)</th><th></th>';
+  html += '</tr>';
+  db.students.forEach(function(s, i){
+    html += '<tr><td>' + esc(s.cls) + '</td><td style="text-align:left">' + esc(s.fio) + '</td>';
+    if (editable) {
+      html += '<td class="codeCell">' + esc(s.code) +
+        ' <span class="del" title="Сгенерировать новый код" onclick="regenCode(' + i + ')">⟳</span></td>' +
+        '<td class="del" onclick="delStudent(' + i + ')">✕</td>';
+    }
+    html += '</tr>';
+  });
+  el.innerHTML = html;
+}
+renderStudents();
+
+// ================= КТП =================
+function addLesson(){
+  if (!canEdit()) return;
+  var date = v('ktpDate');
+  var k = { subj: v('ktpSubj'), cls: v('ktpCls'), date: date,
+            num: v('ktpNum'), type: v('ktpType'), q: quarterFromDate(date),
+            topic: v('ktpTopic').trim(), hw: v('ktpHw').trim() };
+  if (!k.subj || !k.cls || !k.date || !k.topic) return alert('Заполните предмет, класс, дату и тему');
+  db.lessons.push(k); save(); renderKtp(); buildGrid();
+}
+function renderKtp(){
+  var cls = v('ktpCls'), subj = v('ktpSubj');
+  var list = (db.lessons||[]).filter(function(l){
+      return (!cls || l.cls === cls) && (!subj || l.subj === subj) && qMatch(l.q);
+    }).sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+  var el = document.getElementById('ktpTable');
+  if (!list.length) { el.innerHTML = '<tr><td class="empty">Уроков в ' + qLabel() + ' пока нет</td></tr>'; return; }
+  var html = '<tr><th>№</th><th>Дата</th><th>Четверть</th><th>Предмет</th><th>Класс</th><th>Тип</th><th>Тема</th><th>ДЗ</th>' +
+    (canEdit() ? '<th></th>' : '') + '</tr>';
+  list.forEach(function(l){
+    var idx = (db.lessons||[]).indexOf(l);
+    html += '<tr><td>' + esc(l.num||'') + '</td><td>' + fmtDateShort(l.date) + '</td><td>' + (l.q || '—') + '</td>' +
+      '<td>' + esc(l.subj) + '</td><td>' + esc(l.cls) + '</td>' +
+      '<td>' + esc(l.type||'урок') + '</td><td>' + esc(l.topic) + '</td><td>' + esc(l.hw||'—') + '</td>' +
+      (canEdit() ? '<td class="del" onclick="delLessonIdx(' + idx + ')">✕</td>' : '') + '</tr>';
+  });
+  el.innerHTML = html;
+}
+function delLessonIdx(i){
+  if (!canEdit()) return;
+  db.lessons.splice(i,1); save(); renderKtp(); buildGrid();
+}
+['ktpSubj','ktpCls'].forEach(function(id){
+  document.addEventListener('change', function(e){ if (e.target.id === id) renderKtp(); });
+});
+renderKtp();
+
+// ================= ДЗ НА ДАТУ =================
+function showHw(){
+  var date = v('hwDate'), cls = v('hwCls');
+  if (!date || !cls) return;
+  var lessons = (db.lessons||[]).filter(function(l){ return l.date === date && l.cls === cls && qMatch(l.q); });
+  var html = '<tr><th>Предмет</th><th>№ урока</th><th>Тип</th><th>Тема</th><th>Домашнее задание</th></tr>';
+  html += lessons.length ? lessons.map(function(l){
+    return '<tr><td>' + esc(l.subj) + '</td><td>' + esc(l.num||'') + '</td><td>' + esc(l.type||'урок') +
+      '</td><td>' + esc(l.topic) + '</td><td>' + esc(l.hw||'—') + '</td></tr>';
+  }).join('') : '<tr><td colspan="5" class="empty">На эту дату уроки не запланированы</td></tr>';
+  document.getElementById('hwTable').innerHTML = html;
+}
+
+// ================= ДЗ ПО УЧЕНИКАМ =================
+function showHwFill(){
+  var cls = v('hwfCls'), subj = v('hwfSubj'), date = v('hwfDate');
+  if (!cls || !subj || !date) return;
+  var lesson = (db.lessons||[]).find(function(l){ return l.cls === cls && l.subj === subj && l.date === date; });
+  document.getElementById('hwfTopic').innerHTML = lesson
+    ? '<p class="topicNote">Тема урока: ' + esc(lesson.topic) + '. ДЗ из КТП: ' + esc(lesson.hw || '—') + '</p>'
+    : '<p class="topicNote">На эту дату урока в КТП нет.</p>';
+  var editable = canEdit();
+  var list = db.students.filter(function(s){ return s.cls === cls; });
+  var opts = ['сдано', 'не сдано', 'частично'];
+  var html = '<tr><th>Ученик</th><th>ДЗ выполнено</th>' + (editable ? '<th>Примечание</th>' : '') + '</tr>';
+  list.forEach(function(s){
+    var idx = db.students.indexOf(s);
+    var abs = s.absents.find(function(x){ return x.date === date; });
+    var h = s.hw.find(function(x){ return x.subj === subj && x.date === date; });
+    var badge = abs ? ' <span class="absentMark">' + esc(abs.reason) + '</span>' : '';
+    html += '<tr><td style="text-align:left">' + esc(s.fio) + badge + '</td>';
+    if (editable) {
+      html += '<td><select id="hwst_' + idx + '">' + opts.map(function(o){
+        return '<option ' + (h && h.status === o ? 'selected' : '') + '>' + o + '</option>';
+      }).join('') + '</select></td>' +
+      '<td><input id="hwn_' + idx + '" value="' + esc(h ? h.note : '') + '" style="width:170px"></td>';
+    } else {
+      html += '<td>' + (h ? esc(h.status) : '—') + '</td>';
+    }
+    html += '</tr>';
+  });
+  if (editable && list.length) {
+    html += '<tr><td colspan="3"><button class="saveall" onclick="saveAllHw(\'' + jsq(cls) + '\',\'' + jsq(subj) + '\',\'' + jsq(date) + '\')">💾 Сохранить всех</button></td></tr>';
+  }
+  document.getElementById('hwFillTable').innerHTML = html;
+}
+function saveAllHw(cls, subj, date){
+  if (!canEdit()) return;
+  var n = 0;
+  db.students.filter(function(s){ return s.cls === cls; }).forEach(function(s){
+    var idx = db.students.indexOf(s);
+    var st = document.getElementById('hwst_' + idx);
+    var nt = document.getElementById('hwn_' + idx);
+    if (!st) return;
+    var status = st.value, note = nt ? nt.value.trim() : '';
+    var old = s.hw.find(function(x){ return x.subj === subj && x.date === date; });
+    if (old) Object.assign(old, { status: status, note: note });
+    else s.hw.push({ subj: subj, date: date, q: quarterFromDate(date), status: status, note: note });
+    n++;
+  });
+  save(); alert('Сохранено записей ДЗ: ' + n);
+}
+
+// ================= ОЦЕНКИ СПИСКОМ =================
+function showGradeForm(){
+  var cls = v('grCls'), subj = v('grSubj'), date = v('grDate'), type = v('grType');
+  if (!cls || !subj || !date) return;
+  var editable = canEdit();
+  var list = db.students.filter(function(s){ return s.cls === cls; });
+  var html = '<tr><th>Ученик</th><th>Оценка (2–5 или н/а)</th>' + (editable ? '<th>Комментарий</th>' : '') + '</tr>';
+  list.forEach(function(s){
+    var idx = db.students.indexOf(s);
+    var abs = s.absents.find(function(x){ return x.date === date; });
+    var g = s.grades.find(function(gg){ return gg.subj === subj && gg.date === date && gg.type === type; });
+    var badge = abs ? ' <span class="absentMark">' + esc(abs.reason) + '</span>' : '';
+    html += '<tr><td style="text-align:left">' + esc(s.fio) + badge + '</td>';
+    if (editable) {
+      html += abs
+        ? '<td><input value="" id="g_' + idx + '" style="width:70px" disabled placeholder="—"></td>' +
+          '<td><input value="" id="n_' + idx + '" style="width:170px" disabled placeholder="нет на уроке"></td>'
+        : '<td><input value="' + esc(g ? g.mark : '') + '" id="g_' + idx + '" style="width:70px"></td>' +
+          '<td><input value="' + esc(g ? g.note : '') + '" id="n_' + idx + '" style="width:170px"></td>';
+    } else {
+      html += '<td>' + (g ? markCellHtml(g.mark) : '—') + '</td>';
+    }
+    html += '</tr>';
+  });
+  if (editable && list.length) {
+    html += '<tr><td colspan="3"><button class="saveall" onclick="saveAllGrades(\'' + jsq(cls) + '\',\'' + jsq(subj) + '\',\'' + jsq(date) + '\',\'' + jsq(type) + '\')">💾 Сохранить всех</button></td></tr>';
+  }
+  document.getElementById('gradesTable').innerHTML = html;
+}
+function saveAllGrades(cls, subj, date, type){
+  if (!canEdit()) return;
+  var n = 0;
+  db.students.filter(function(s){ return s.cls === cls; }).forEach(function(s){
+    var idx = db.students.indexOf(s);
+    var gEl = document.getElementById('g_' + idx);
+    if (!gEl || gEl.disabled) return;
+    var mark = gEl.value.trim();
+    if (!mark) return;
+    var markVal = isNA(mark) ? 'н/а' : parseInt(mark, 10);
+    if (markVal !== 'н/а' && (markVal < 2 || markVal > 5)) return;
+    var noteEl = document.getElementById('n_' + idx);
+    var note = noteEl ? noteEl.value.trim() : '';
+    var old = s.grades.find(function(g){ return g.subj === subj && g.date === date && g.type === type; });
+    if (old) Object.assign(old, { mark: markVal, note: note });
+    else s.grades.push({ subj: subj, date: date, type: type, q: quarterFromDate(date), mark: markVal, note: note });
+    n++;
+  });
+  save();
+  alert((n ? 'Сохранено оценок: ' + n : 'Нет заполненных оценок') + ' — ' + qLabel());
+  buildGrid();
+}
+
+// ================= ПРОПУСКИ =================
+function showAttendance(){
+  var cls = v('attCls'), date = v('attDate');
+  if (!cls || !date) return;
+  var editable = canEdit();
+  var list = db.students.filter(function(s){ return s.cls === cls; });
+  var html = '<tr><th>Ученик</th><th>Отметка</th></tr>';
+  list.forEach(function(s){
+    var idx = db.students.indexOf(s);
+    var a = s.absents.find(function(x){ return x.date === date && qMatch(x.q); });
+    html += '<tr><td style="text-align:left">' + esc(s.fio) + '</td>' +
+      '<td style="' + (a ? 'background:var(--red);color:#fff;border-radius:6px;font-weight:600;' : '') +
+      (editable ? 'cursor:pointer;' : '') + '"' +
+      (editable ? ' onclick="toggleAbsent(' + idx + ',\'' + jsq(date) + '\')"' : '') + '>' +
+      (a ? esc(a.reason) : '—') + '</td></tr>';
+  });
+  document.getElementById('attTable').innerHTML = html;
+  renderAttStats(cls);
+}
+function toggleAbsent(i, date){
+  if (!canEdit()) return;
+  var s = db.students[i];
+  var pos = s.absents.findIndex(function(x){ return x.date === date; });
+  if (pos >= 0) s.absents.splice(pos,1);
+  else s.absents.push({ date: date, q: quarterFromDate(date), reason: v('attReason') });
+  save(); showAttendance(); buildGrid();
+}
+function renderAttStats(cls){
+  var html = '<tr><th>Ученик</th><th>УП</th><th>Б</th><th>НП</th><th>Всего</th></tr>';
+  db.students.filter(function(s){ return s.cls === cls; }).forEach(function(s){
+    var c = { 'УП':0, 'Б':0, 'НП':0 };
+    s.absents.filter(function(a){ return qMatch(a.q); }).forEach(function(a){ if (c[a.reason] !== undefined) c[a.reason]++; });
+    html += '<tr><td style="text-align:left">' + esc(s.fio) + '</td><td>' + c['УП'] + '</td><td>' + c['Б'] + '</td><td>' + c['НП'] + '</td><td>' + (c['УП']+c['Б']+c['НП']) + '</td></tr>';
+  });
+  document.getElementById('attStats').innerHTML = html;
+}
+
+// ================= УСПЕВАЕМОСТЬ =================
+function reportFor(s){
+  var used = new Set();
+  s.grades.forEach(function(g){ used.add(g.subj); });
+  s.hw.forEach(function(h){ used.add(h.subj); });
+  var named = db.subjects.filter(function(x){ return used.has(x.name); }).map(function(x){ return x.name; });
+  var extra = Array.from(used).filter(function(x){ return named.indexOf(x) < 0; });
+  var allKeys = named.concat(extra);
+  var abs = { 'УП':0, 'Б':0, 'НП':0 };
+  s.absents.forEach(function(a){ if (abs[a.reason] !== undefined) abs[a.reason]++; });
+  var html = '<tr><th>Предмет</th><th>Оценки за ' + qLabel() + '</th><th>Средний балл</th>' +
+    '<th>Ч1</th><th>Ч2</th><th>Ч3</th><th>Ч4</th><th>Год</th>' +
+    '<th>ДЗ (сдано / всего)</th><th>Пропусков (УП/Б/НП)</th></tr>';
+  if (!allKeys.length) {
+    html += '<tr><td colspan="10" class="empty">Пока нет оценок и ДЗ</td></tr>';
+  }
+  allKeys.forEach(function(subj){
+    var all = s.grades.filter(function(g){ return g.subj === subj && qMatch(g.q); });
+    var m = all.filter(function(g){ return typeof g.mark === 'number'; }).map(function(g){ return g.mark; });
+    var avg = m.length ? (m.reduce(function(a,b){ return a+b; },0) / m.length).toFixed(2) : '—';
+    function qc(qn){ var c = quarterCellVal(s, subj, qn); return c.val !== '' ? markCellHtml(c.val) : '—'; }
+    var yc = yearCellVal(s, subj);
+    var hwArr = s.hw.filter(function(h){ return h.subj === subj && qMatch(h.q); });
+    var hwDone = hwArr.filter(function(x){ return x.status === 'сдано'; }).length;
+    var hwCell = hwArr.length ? (hwDone + ' / ' + hwArr.length) : '—';
+    html += '<tr><td style="text-align:left"><b>' + esc(subj) + '</b></td>' +
+      '<td>' + (all.map(function(g){ return markCellHtml(g.mark); }).join(', ') || '—') + '</td>' +
+      '<td>' + avg + '</td>' +
+      '<td>' + qc('Ч1') + '</td><td>' + qc('Ч2') + '</td><td>' + qc('Ч3') + '</td><td>' + qc('Ч4') + '</td>' +
+      '<td><b>' + (yc.val !== '' ? markCellHtml(yc.val) : '—') + '</b></td>' +
+      '<td>' + hwCell + '</td>' +
+      '<td rowspan="' + Math.max(allKeys.length,1) + '">' + abs['УП'] + ' / ' + abs['Б'] + ' / ' + abs['НП'] + '</td></tr>';
+  });
+  return html;
+}
+function showReport(){
+  var self = currentStudent();
+  var s;
+  if (self) {
+    s = self;
+  } else {
+    var idx = +v('repStudent');
+    if (isNaN(idx) || !db.students[idx]) return;
+    s = db.students[idx];
+  }
+  document.getElementById('reportTable').innerHTML = reportFor(s);
+  renderRemarksFor(s, 'reportRemarks', false);
+}
+
+// ================= ЗАМЕЧАНИЯ =================
+function fillRemStudents(){
+  var cls = v('remCls');
+  var el = document.getElementById('remStudent');
+  if (!el) return;
+  el.innerHTML = '<option value="">— выберите —</option>' +
+    db.students.map(function(s,i){ return { i: i, s: s }; })
+      .filter(function(x){ return !cls || x.s.cls === cls; })
+      .map(function(x){ return '<option value="' + x.i + '">' + esc(x.s.fio) + '</option>'; }).join('');
+}
+function loadRemarks(){
+  var self = currentStudent();
+  var s;
+  if (self) {
+    s = self;
+  } else {
+    var idx = +v('remStudent');
+    if (isNaN(idx) || !db.students[idx]) return;
+    s = db.students[idx];
+  }
+  document.getElementById('remarkEditor').style.display = canEdit() ? 'block' : 'none';
+  renderRemarksFor(s, 'remarkList', true);
+}
+function saveRemark(){
+  if (!canEdit()) return;
+  var idx = +v('remStudent');
+  var s = db.students[idx];
+  if (!s) return alert('Выберите ученика');
+  var text = document.getElementById('remText').value.trim();
+  if (!text) return alert('Введите текст замечания');
+  s.remarks.push({ date: new Date().toISOString().slice(0,10), text: text, author: currentUser().name });
+  save();
+  document.getElementById('remText').value = '';
+  renderRemarksFor(s, 'remarkList', true);
+  alert('Замечание добавлено. Ученик и родитель увидят его после входа по коду.');
+}
+function renderRemarksFor(s, targetId, withDelete){
+  var el = document.getElementById(targetId);
+  if (!el) return;
+  if (!s.remarks.length) { el.innerHTML = '<div class="empty">Замечаний пока нет</div>'; return; }
+  var si = db.students.indexOf(s);
+  el.innerHTML = s.remarks.map(function(r, i){
+    return '<div><span class="rdate">' + fmtDateShort(r.date) + '</span>' + esc(r.text) +
+      ' <i style="color:var(--muted)">— ' + esc(r.author || '') + '</i>' +
+      (withDelete && canEdit() ? ' <span class="del" onclick="delRemark(' + si + ',' + i + ')">✕</span>' : '') +
+      '</div>';
+  }).join('');
+}
+function delRemark(si, ri){
+  if (!canEdit()) return;
+  db.students[si].remarks.splice(ri,1);
+  save();
+  var s = db.students[si];
+  renderRemarksFor(s, 'remarkList', true);
+  renderRemarksFor(s, 'reportRemarks', false);
+}
+
+// ================= ЭКСПОРТ / ШАБЛОН / ИМПОРТ EXCEL =================
+function exportExcel(){
+  if (!canEdit()) return;
+  if (typeof XLSX === 'undefined') return alert('Библиотека Excel не загрузилась. Проверьте интернет при первом открытии файла.');
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+    db.students.map(function(s){ return { 'Класс': s.cls, 'ФИО': s.fio, 'Код доступа': s.code }; })
+  ), 'Ученики');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+    db.subjects.map(function(s){ return { 'Предмет': s.name, 'Группа': s.group }; })
+  ), 'Предметы');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(
+    (db.lessons||[]).map(function(l){ return { 'Предмет': l.subj, 'Класс': l.cls, 'Четверть': l.q || '',
+      'Дата': l.date, '№ урока': l.num, 'Тип': l.type || 'урок', 'Тема': l.topic, 'ДЗ': l.hw }; })
+  ), 'КТП');
+  var hwRows = [];
+  db.students.forEach(function(s){
+    s.hw.forEach(function(h){
+      hwRows.push({ 'Класс': s.cls, 'ФИО': s.fio, 'Предмет': h.subj, 'Дата': h.date,
+        'Статус ДЗ': h.status, 'Примечание': h.note });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(hwRows), 'ДЗ по ученикам');
+  var gradesRows = [];
+  db.students.forEach(function(s){
+    s.grades.forEach(function(g){
+      gradesRows.push({ 'Класс': s.cls, 'ФИО': s.fio, 'Предмет': g.subj, 'Дата': g.date,
+        'Тип': g.type, 'Оценка': g.mark, 'Комментарий': g.note });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(gradesRows), 'Оценки');
+  var qRows = [];
+  db.students.forEach(function(s){
+    db.subjects.forEach(function(ss){
+      var q = s.quarter[ss.name] || {};
+      qRows.push({ 'Класс': s.cls, 'ФИО': s.fio, 'Предмет': ss.name,
+        'Ч1': q['Ч1']||'', 'Ч2': q['Ч2']||'', 'Ч3': q['Ч3']||'', 'Ч4': q['Ч4']||'', 'Год': q.year||'' });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(qRows), 'Четверти и год');
+  var absRows = [];
+  db.students.forEach(function(s){
+    s.absents.forEach(function(a){
+      absRows.push({ 'Класс': s.cls, 'ФИО': s.fio, 'Дата': a.date, 'Причина': a.reason });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(absRows), 'Пропуски');
+  var remRows = [];
+  db.students.forEach(function(s){
+    s.remarks.forEach(function(r){
+      remRows.push({ 'Класс': s.cls, 'ФИО': s.fio, 'Дата': r.date, 'Автор': r.author, 'Замечание': r.text });
+    });
+  });
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(remRows), 'Замечания');
+  var d = new Date().toISOString().slice(0,10);
+  XLSX.writeFile(wb, 'моя_школа_' + d + '.xlsx');
+}
+function downloadTemplate(){
+  if (!canEdit()) return;
+  if (typeof XLSX === 'undefined') return alert('Библиотека Excel не загрузилась. Проверьте интернет.');
+  var wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Класс','ФИО']]), 'Ученики');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Предмет','Группа']]), 'Предметы');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Предмет','Класс','Четверть','Дата','№ урока','Тип','Тема','ДЗ']]), 'КТП');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Класс','ФИО','Предмет','Дата','Статус ДЗ','Примечание']]), 'ДЗ по ученикам');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Класс','ФИО','Предмет','Дата','Тип','Оценка','Комментарий']]), 'Оценки');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Класс','ФИО','Предмет','Ч1','Ч2','Ч3','Ч4','Год']]), 'Четверти и год');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Класс','ФИО','Дата','Причина (УП/Б/НП)']]), 'Пропуски');
+  XLSX.writeFile(wb, 'шаблон_журнала.xlsx');
+}
+var ALIAS = {
+  cls:    ['класс'],
+  fio:    ['фио','ф.и.о','ученик'],
+  subj:   ['предмет','дисциплина'],
+  group:  ['группа'],
+  date:   ['дата','дата урока'],
+  num:    ['№ урока','номер урока','№','номер'],
+  topic:  ['тема','тема урока'],
+  hw:     ['дз','д/з','домашнее задание','задание'],
+  type:   ['тип','вид работы','вид'],
+  status: ['статус дз','статус','выполнение','выполнение дз'],
+  mark:   ['оценка','отметка','балл'],
+  note:   ['комментарий','примечание','замечание'],
+  reason: ['причина','причина пропуска','пропуск']
+};
+function norm(s){ return String(s || '').toLowerCase().trim().replace(/\s+/g,' '); }
+function pickHeader(headers, key){
+  for (var i = 0; i < headers.length; i++) {
+    if (ALIAS[key].indexOf(norm(headers[i])) >= 0) return headers[i];
+  }
+  return null;
+}
+function normMark(x){
+  var t = String(x||'').trim();
+  if (isNA(t)) return 'н/а';
+  var n = parseInt(t, 10);
+  return (n >= 2 && n <= 5) ? n : null;
+}
+function importExcel(input){
+  if (!input.files.length) return;
+  if (!canEdit()) return alert('Импорт доступен только учителю');
+  if (typeof XLSX === 'undefined') return alert('Библиотека Excel не загрузилась. Проверьте интернет.');
+  var reader = new FileReader();
+  reader.onload = function(e){
+    try {
+      var wb = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+      var replace = confirm('Заменить журнал данными из файла?\n\n«ОК» — заменить всё.\n«Отмена» — ДОБАВИТЬ к текущим данным.');
+      var base = replace
+        ? { subjects: [], students: [], lessons: [], teachers: db.teachers }
+        : db;
+      base.students = base.students || []; base.lessons = base.lessons || []; base.subjects = base.subjects || [];
+      base.students.forEach(function(s){
+        if (!s.grades) s.grades=[]; if (!s.absents) s.absents=[];
+        if (!s.hw) s.hw=[]; if (!s.remarks) s.remarks=[];
+        if (!s.quarter) s.quarter={}; if (!s.code) s.code = generateCode();
+      });
+      function find(cls, fio){ return base.students.find(function(s){ return s.cls === cls && s.fio === fio; }); }
+      function addStudentIfNew(cls, fio){
+        if (cls && fio && !find(cls, fio)) base.students.push({ cls: cls, fio: fio, code: generateCode(), grades: [], absents: [], hw: [], remarks: [], quarter: {} });
+        return find(cls, fio);
+      }
+      function addSubj(nm, gr){
+        if (nm && !base.subjects.some(function(x){ return x.name === nm; }))
+          base.subjects.push({ name: nm, group: gr || 'основной' });
+      }
+      var cnt = { students:0, subjects:0, lessons:0, hw:0, grades:0, absents:0, quarters:0 };
+
+      wb.SheetNames.forEach(function(name){
+        var rows = XLSX.utils.sheet_to_json(wb.Sheets[name], { defval: '' });
+        if (!rows.length) return;
+        var headers = Object.keys(rows[0]);
+        var H = {};
+        ['cls','fio','subj','group','date','num','topic','hw','type','status','mark','note','reason']
+          .forEach(function(k){ H[k] = pickHeader(headers, k); });
+        var kind = null;
+        if (name === 'Предметы' && H.subj) kind = 'subjects';
+        else if (H.mark) kind = 'grades';
+        else if (H.reason) kind = 'absents';
+        else if (H.status) kind = 'hwfill';
+        else if (H.topic) kind = 'lessons';
+        else if (H.fio) kind = 'students';
+        if (!kind) return;
+
+        rows.forEach(function(r){
+          var fio = String(r[H.fio] || '').trim().replace(/\s+/g,' ');
+          if (kind === 'subjects') {
+            var nm = String(r[H.subj]||'').trim();
+            var gr = String(r[H.group]||'').trim() || 'основной';
+            if (nm && !base.subjects.some(function(x){ return x.name === nm; })) { base.subjects.push({ name: nm, group: gr }); cnt.subjects++; }
+          } else if (kind === 'students') {
+            var before = base.students.length;
+            addStudentIfNew(String(r[H.cls]||'').trim(), fio);
+            if (base.students.length > before) cnt.students++;
+          } else if (kind === 'lessons') {
+            var l = { subj: String(r[H.subj]||'').trim(), cls: String(r[H.cls]||'').trim(),
+                      date: toDateStr(r[H.date]), num: r[H.num]||'',
+                      type: String(r[H.type]||'').trim() || 'урок',
+                      topic: String(r[H.topic]||'').trim(), hw: String(r[H.hw]||'').trim() };
+            l.q = quarterFromDate(l.date);
+            if (l.subj && l.cls && l.date && l.topic) { base.lessons.push(l); addSubj(l.subj); cnt.lessons++; }
+          } else if (kind === 'hwfill') {
+            var s1 = addStudentIfNew(String(r[H.cls]||'').trim(), fio);
+            var subj1 = String(r[H.subj]||'').trim();
+            var date1 = toDateStr(r[H.date]);
+            if (!s1 || !subj1 || !date1) return;
+            s1.hw.push({ subj: subj1, date: date1, q: quarterFromDate(date1), status: normHwStatus(r[H.status]), note: String(r[H.note]||'').trim() });
+            addSubj(subj1); cnt.hw++;
+          } else if (kind === 'grades') {
+            var s2 = addStudentIfNew(String(r[H.cls]||'').trim(), fio);
+            var mark = normMark(r[H.mark]);
+            var subj2 = String(r[H.subj]||'').trim();
+            var date2 = toDateStr(r[H.date]);
+            if (!s2 || mark === null || !subj2 || !date2) return;
+            s2.grades.push({ subj: subj2, date: date2, q: quarterFromDate(date2),
+                             type: String(r[H.type]||'').trim() || 'работа',
+                             mark: mark, note: String(r[H.note]||'').trim() });
+            addSubj(subj2); cnt.grades++;
+          } else if (kind === 'absents') {
+            var s3 = addStudentIfNew(String(r[H.cls]||'').trim(), fio);
+            var date3 = toDateStr(r[H.date]);
+            if (!s3 || !date3) return;
+            s3.absents.push({ date: date3, q: quarterFromDate(date3), reason: normReason(r[H.reason]) }); cnt.absents++;
+          }
+        });
+      });
+
+      if (wb.SheetNames.indexOf('Четверти и год') >= 0) {
+        XLSX.utils.sheet_to_json(wb.Sheets['Четверти и год'], { defval: '' }).forEach(function(r){
+          var cls = String(r['Класс']||'').trim();
+          var fio = String(r['ФИО']||'').trim().replace(/\s+/g,' ');
+          var subj = String(r['Предмет']||'').trim();
+          if (!cls || !fio || !subj) return;
+          var s = addStudentIfNew(cls, fio);
+          if (!s.quarter[subj]) s.quarter[subj] = {};
+          ['Ч1','Ч2','Ч3','Ч4'].forEach(function(qn){
+            var val = String(r[qn]||'').trim();
+            if (val) s.quarter[subj][qn] = normMark(val) || val;
+          });
+          var yv = String(r['Год']||'').trim();
+          if (yv) s.quarter[subj].year = normMark(yv) || yv;
+          addSubj(subj); cnt.quarters++;
+        });
+      }
+
+      db = base; save();
+      renderStudents(); refreshSelects(); renderKtp(); buildGrid(); renderClassChips();
+      ['gradesTable','hwFillTable','attTable','attStats','reportTable','hwTable'].forEach(function(id){
+        document.getElementById(id).innerHTML = '';
+      });
+      alert('Загрузка завершена:\nучеников — ' + cnt.students + '\nпредметов — ' + cnt.subjects +
+        '\nуроков КТП — ' + cnt.lessons + '\nзаписей ДЗ — ' + cnt.hw +
+        '\nоценок — ' + cnt.grades + '\nчетвертных — ' + cnt.quarters + '\nпропусков — ' + cnt.absents);
+    } catch (err) { alert('Не удалось прочитать файл: ' + err.message); }
+    input.value = '';
+  };
+  reader.readAsArrayBuffer(input.files[0]);
+}
+
+// ================= ИМПОРТ DOCX =================
+function docxToDate(s){
+  var m = String(s).match(/^(\d{1,2})\.(\d{1,2})(?:\.(\d{2,4}))?$/);
+  if (!m) return '';
+  var y = m[3] ? (m[3].length === 2 ? '20'+m[3] : m[3]) : String(new Date().getFullYear());
+  return y + '-' + m[2].padStart(2,'0') + '-' + m[1].padStart(2,'0');
+}
+function parseDocxLines(html){
+  var doc = new DOMParser().parseFromString(html, 'text/html');
+  var lines = [];
+  doc.querySelectorAll('p').forEach(function(p){ var t = p.textContent.trim(); if (t) lines.push(t); });
+  doc.querySelectorAll('table tr').forEach(function(tr){
+    var t = Array.from(tr.querySelectorAll('td,th')).map(function(td){ return td.textContent.trim(); }).join(' ').trim();
+    if (t) lines.push(t);
+  });
+  return lines;
+}
+var FIO_RE = /(\d{1,2}\s*[А-Яа-я]{1,2}|[А-Яа-я]{1,2}-?\d{1,2})\s+([А-ЯЁ][а-яё]+(?:\s+[А-ЯЁ][а-яё\-]+){1,2})/;
+function importDocx(input){
+  if (!input.files.length) return;
+  if (!canEdit()) return alert('Импорт доступен только учителю');
+  if (typeof mammoth === 'undefined') return alert('Библиотека чтения DOCX не загрузилась. Проверьте интернет.');
+  var reader = new FileReader();
+  reader.onload = function(e){
+    mammoth.convertToHtml({ arrayBuffer: e.target.result })
+      .then(function(res){
+        try {
+          var lines = parseDocxLines(res.value);
+          var students = [], lessons = [];
+          lines.forEach(function(t){
+            var m = t.match(FIO_RE);
+            if (m) { students.push({ cls: m[1].replace(/\s+/g,''), fio: m[2] }); return; }
+            var dm = t.match(/(\d{1,2}\.\d{1,2}(?:\.\d{2,4})?)/);
+            if (dm) {
+              var numM = t.match(/^\s*(\d{1,3})[\.\)]?\s/);
+              var topic = t;
+              if (numM) topic = topic.slice(numM[0].length);
+              topic = topic.replace(dm[0], ' ').trim();
+              var hw = '';
+              var hwM = topic.match(/\s*(д\/?з|домашнее задание)\s*:?\s*(.+)$/i);
+              if (hwM) { hw = hwM[2].trim(); topic = topic.slice(0, hwM.index).trim(); }
+              if (topic) lessons.push({ date: docxToDate(dm[1]), num: numM ? numM[1] : '', topic: topic, hw: hw });
+            }
+          });
+          if (!students.length && !lessons.length)
+            return alert('В файле не удалось распознать учеников или уроки КТП.\nНужен формат:\n• ученики — строка вида «7А Иванов Иван»;\n• КТП — строка вида «1. 24.02 Тема урока ДЗ: параграф 5» или таблица.');
+          var cntS = 0, cntL = 0;
+          if (students.length) {
+            var noCls = students.filter(function(s){ return !/^\d{1,2}/.test(s.cls); }).length;
+            var defCls = '';
+            if (noCls) defCls = prompt('У ' + noCls + ' учеников не найден класс.\nУкажите класс для них (например 7А):', '') || '';
+            students.forEach(function(s){
+              var cls = /^\d{1,2}/.test(s.cls) ? s.cls : defCls;
+              if (!cls) return;
+              if (!db.students.some(function(x){ return x.cls === cls && x.fio === s.fio; })) {
+                db.students.push({ cls: cls, fio: s.fio, code: generateCode(), grades: [], absents: [], hw: [], remarks: [], quarter: {} });
+                cntS++;
+              }
+            });
+          }
+          if (lessons.length) {
+            var cls = prompt('Класс для уроков из этого файла (например 7А):', v('ktpCls') || '');
+            var subj = prompt('Предмет для уроков из этого файла:', v('ktpSubj') || '');
+            if (cls !== null && subj !== null) {
+              lessons.forEach(function(l){
+                l.cls = cls.trim(); l.subj = subj.trim();
+                l.q = quarterFromDate(l.date);
+                if (l.cls && l.date && l.topic) {
+                  db.lessons.push(l);
+                  if (l.subj && !db.subjects.some(function(x){ return x.name === l.subj; }))
+                    db.subjects.push({ name: l.subj, group: 'основной' });
+                  cntL++;
+                }
+              });
+            }
+          }
+          save();
+          renderStudents(); refreshSelects(); renderKtp(); buildGrid(); renderClassChips();
+          alert('Из DOCX загружено:\nучеников — ' + cntS + '\nуроков КТП — ' + cntL);
+        } catch (err) { alert('Не удалось прочитать файл: ' + err.message); }
+        input.value = '';
+      })
+      .catch(function(err){ alert('Не удалось прочитать файл: ' + err.message); input.value = ''; });
+  };
+  reader.readAsArrayBuffer(input.files[0]);
+}
+
+// ================= КТП ИНФОРМАТИКА 7 КЛАСС (2026/27, вторники) =================
+function loadKtpInformatics(){
+  if (!canEdit()) return alert('Доступно только учителю');
+  var CLS = prompt('Класс для КТП информатики:', '7А');
+  if (CLS === null) return;
+  CLS = CLS.trim() || '7А';
+  if (!db.subjects.some(function(x){ return x.name === 'Информатика'; }))
+    db.subjects.push({ name: 'Информатика', group: 'информатика' });
+
+  var L = [
+    ['1','2026-09-01','урок','Вводный урок. Техника безопасности','Повторить правила ТБ'],
+    ['2','2026-09-08','урок','§ 1.1. Информация и данные','Прочитать § 1.1, вопросы после параграфа'],
+    ['3','2026-09-15','урок','§ 1.3. Представление информации','Прочитать § 1.3, задания в рабочей тетради'],
+    ['4','2026-09-22','урок','§ 1.4. Двоичное представление данных','Прочитать § 1.4, упражнения на перевод чисел'],
+    ['5','2026-09-29','урок','Измерение информации','Решить задачи на измерение информации'],
+    ['6','2026-10-06','тест','Повторение главы 1 (тест)','Подготовиться к тесту по главе 1'],
+    ['7','2026-10-13','урок','§ 2.1. Основные компоненты компьютера и их функции','Прочитать § 2.1, подготовить сообщение о компонентах ПК'],
+    ['8','2026-10-20','урок','§ 2.2. Программное обеспечение компьютера','Прочитать § 2.2, список ПО на домашнем компьютере'],
+    ['9','2026-11-10','урок','§ 2.4. Пользовательский интерфейс','Прочитать § 2.4, скриншот рабочего стола'],
+    ['10','2026-11-17','урок','§ 2.5. Компьютерные сети','Прочитать § 2.5, вопросы после параграфа'],
+    ['11','2026-11-24','тест','Повторение главы 2 (тест)','Подготовиться к тесту по главе 2'],
+    ['12','2026-12-01','урок','§ 3.1. Текстовые документы и технологии их создания','Прочитать § 3.1'],
+    ['13','2026-12-08','урок','§ 3.2. Создание текстовых документов на компьютере','Создать документ по образцу в текстовом редакторе'],
+    ['14','2026-12-15','урок','§ 3.3. Форматирование текста','Прочитать § 3.3, отформатировать документ из § 3.2'],
+    ['15','2026-12-22','КТ/КР','Контрольная работа за первое полугодие','Повторить главы 1–3'],
+    ['16','2027-01-12','урок','§ 3.4. Структурирование и визуализация информации в текстовых документах','Прочитать § 3.4, создать список и таблицу'],
+    ['17','2027-01-19','урок','§ 3.5. Интеллектуальные возможности современных систем обработки текстов','Прочитать § 3.5, проверить орфографию в своём документе'],
+    ['18','2027-01-26','тест','Повторение главы 3 (тест)','Подготовиться к тесту по главе 3'],
+    ['19','2027-02-02','урок','§ 4.1. Формирование изображения на экране монитора','Прочитать § 4.1'],
+    ['20','2027-02-09','урок','§ 4.2. Компьютерная графика','Прочитать § 4.2, вопросы после параграфа'],
+    ['21','2027-02-16','урок','§ 4.3. Создание и обработка графических изображений','Создать изображение в графическом редакторе'],
+    ['22','2027-03-02','тест','Повторение главы 4 (тест)','Подготовиться к тесту по главе 4'],
+    ['23','2027-03-09','КТ/КР','Контрольная работа за третью четверть','Повторить главу 4'],
+    ['24','2027-04-06','урок','Итоговое повторение: глава 1','Повторить главу 1'],
+    ['25','2027-04-13','урок','Итоговое повторение: глава 2','Повторить главу 2'],
+    ['26','2027-04-20','урок','Итоговый проект: подготовка','Подготовить материалы проекта'],
+    ['27','2027-04-27','проект','Итоговый проект: защита','Завершить подготовку к защите'],
+    ['28','2027-05-04','КТ/КР','Итоговая контрольная работа','Повторить материал за год'],
+    ['29','2027-05-11','урок','Резервный урок','—'],
+    ['30','2027-05-18','урок','Резервный урок','—'],
+    ['31','2027-05-25','урок','Обобщение за учебный год','Отдохнуть на каникулах!']
+  ];
+
+  var added = 0, skipped = 0;
+  L.forEach(function(row){
+    var exists = db.lessons.some(function(l){
+      return l.cls === CLS && l.subj === 'Информатика' && l.date === row[1];
+    });
+    if (exists) { skipped++; return; }
+    db.lessons.push({ subj: 'Информатика', cls: CLS, date: row[1],
+      num: row[0], type: row[2], topic: row[3], hw: row[4],
+      q: quarterFromDate(row[1]) });
+    added++;
+  });
+  save();
+  renderKtp(); buildGrid(); refreshSelects(); renderClassChips();
+  alert('КТП информатики: добавлено уроков — ' + added + (skipped ? ', пропущено (уже были) — ' + skipped : '') + '.\nКласс: ' + CLS + '. Предмет: Информатика (группа «информатика»).');
+}
+
+// ================= ВЫПАДАЮЩИЕ СПИСКИ =================
+function refreshSelects(){
+  var classes = Array.from(new Set(db.students.map(function(s){ return s.cls; }))).filter(Boolean).sort();
+  var subjNames = db.subjects.map(function(s){ return s.name; });
+  function fill(id, arr){
+    var el = document.getElementById(id);
+    if (!el) return;
+    var cur = el.value;
+    el.innerHTML = '<option value="">— выберите —</option>' +
+      arr.map(function(x){ return '<option>' + esc(x) + '</option>'; }).join('');
+    if (arr.indexOf(cur) >= 0) el.value = cur;
+  }
+  fill('gridSubj', subjNames);
+  fill('gridCls', classes);
+  fill('ktpSubj', subjNames);
+  fill('ktpCls', classes);
+  fill('hwCls', classes);
+  fill('hwfSubj', subjNames);
+  fill('hwfCls', classes);
+  fill('grSubj', subjNames);
+  fill('grCls', classes);
+  fill('attCls', classes);
+  fill('repCls', classes);
+  fill('remCls', classes);
+  fillRepStudents();
+  fillRemStudents();
+  var self = currentStudent();
+  if (self) {
+    ['gridCls','hwCls','repCls'].forEach(function(id){
+      var el = document.getElementById(id);
+      if (el && classes.indexOf(self.cls) >= 0) el.value = self.cls;
+    });
+    fillRepStudents();
+    var repEl = document.getElementById('repStudent');
+    if (repEl) repEl.value = db.students.indexOf(self);
+  }
+}
+function fillRepStudents(){
+  var cls = v('repCls');
+  var el = document.getElementById('repStudent');
+  if (!el) return;
+  el.innerHTML = '<option value="">— выберите —</option>' +
+    db.students.map(function(s,i){ return { i: i, s: s }; })
+      .filter(function(x){ return !cls || x.s.cls === cls; })
+      .map(function(x){ return '<option value="' + x.i + '">' + esc(x.s.fio) + '</option>'; }).join('');
+}
+refreshSelects();
+</script>
+</body>
+</html>
